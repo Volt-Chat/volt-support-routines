@@ -1,0 +1,9 @@
+name: "Resolution tracking"
+slug: resolution-tracking
+description: Tracks unresolved customer issues (TTR tracker), posts updates to the Issue Tracker group, flags 7-day SLA breaches.
+schedule: "0 9 * * *" # example: daily at 09:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line MCP
+  - Support fallback MCP (error escalation)

@@ -1,0 +1,9 @@
+name: "🔥 Time to reply breach"
+slug: time-to-reply-breach
+description: Detects customer chats on the support line waiting >1h for a reply and alerts the Support Status group.
+schedule: "0 9-19 * * *" # example: hourly from 09:00 through 19:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line MCP
+  - Support fallback MCP (error escalation)

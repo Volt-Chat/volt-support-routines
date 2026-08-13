@@ -1,0 +1,4 @@
+.vercel
+.env
+run-log.jsonl
+.DS_Store

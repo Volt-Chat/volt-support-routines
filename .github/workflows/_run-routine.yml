@@ -1,0 +1,123 @@
+name: "_run-routine"
+
+on:
+  workflow_call:
+    inputs:
+      slug:
+        description: "Routine folder under routines/."
+        required: true
+        type: string
+      allowed-tools:
+        description: "Comma-separated Claude Code --allowedTools value."
+        required: true
+        type: string
+      disallowed-tools:
+        required: false
+        type: string
+        default: "Bash,Write,Edit"
+      max-turns:
+        required: false
+        type: string
+        default: "40"
+      timeout-minutes:
+        required: false
+        type: number
+        default: 20
+      model:
+        required: false
+        type: string
+        default: ""
+      test-instructions:
+        description: "Extra instructions for a supervised manual test."
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate configuration
+        env:
+          SUPPORT_MCP_URL: ${{ vars.SUPPORT_MCP_URL }}
+          SUPPORT_MCP_TOKEN: ${{ secrets.SUPPORT_MCP_TOKEN }}
+          SUPPORT_FALLBACK_MCP_TOKEN: ${{ secrets.SUPPORT_FALLBACK_MCP_TOKEN }}
+        run: |
+          test -n "$SUPPORT_MCP_URL" || { echo "Missing SUPPORT_MCP_URL"; exit 2; }
+          test -n "$SUPPORT_MCP_TOKEN" || { echo "Missing SUPPORT_MCP_TOKEN"; exit 2; }
+          test -n "$SUPPORT_FALLBACK_MCP_TOKEN" || { echo "Missing SUPPORT_FALLBACK_MCP_TOKEN"; exit 2; }
+
+      - name: Write MCP config
+        env:
+          SUPPORT_MCP_URL: ${{ vars.SUPPORT_MCP_URL }}
+          SUPPORT_TOKEN: ${{ secrets.SUPPORT_MCP_TOKEN }}
+          SUPPORT_FALLBACK_TOKEN: ${{ secrets.SUPPORT_FALLBACK_MCP_TOKEN }}
+        run: |
+          cat > "$RUNNER_TEMP/mcp.json" <<EOF
+          {
+            "mcpServers": {
+              "support": {
+                "type": "http",
+                "url": "${SUPPORT_MCP_URL}",
+                "headers": { "Authorization": "Bearer ${SUPPORT_TOKEN}" }
+              },
+              "support-fallback": {
+                "type": "http",
+                "url": "${SUPPORT_MCP_URL}",
+                "headers": { "Authorization": "Bearer ${SUPPORT_FALLBACK_TOKEN}" }
+              }
+            }
+          }
+          EOF
+
+      - name: Render prompt
+        env:
+          SUPPORT_LINE_PHONE: ${{ vars.SUPPORT_LINE_PHONE }}
+          FALLBACK_CONTACT_PHONE: ${{ vars.FALLBACK_CONTACT_PHONE }}
+          TIMEZONE: ${{ vars.TIMEZONE }}
+          REPLIES_TRACKER_CHAT_ID: ${{ vars.REPLIES_TRACKER_CHAT_ID }}
+          ISSUE_TRACKER_CHAT_ID: ${{ vars.ISSUE_TRACKER_CHAT_ID }}
+          ABSENCE_GROUP_CHAT_ID: ${{ vars.ABSENCE_GROUP_CHAT_ID }}
+          REPORT_RECIPIENT_CHAT_ID: ${{ vars.REPORT_RECIPIENT_CHAT_ID }}
+          SUPPORT_LINE_SELF_CHAT_ID: ${{ vars.SUPPORT_LINE_SELF_CHAT_ID }}
+          SUPPORT_LINE_SENDER_ID: ${{ vars.SUPPORT_LINE_SENDER_ID }}
+          TEST_INSTRUCTIONS: ${{ inputs.test-instructions }}
+          SLUG: ${{ inputs.slug }}
+        run: |
+          {
+            cat .github/routine-preamble.md "routines/$SLUG/PROMPT.md"
+            if [ -n "$TEST_INSTRUCTIONS" ]; then printf '\n%s\n' "$TEST_INSTRUCTIONS"; fi
+          } | python3 .github/scripts/render_prompt.py > "$RUNNER_TEMP/prompt.md"
+
+      - name: Run routine
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TIMETASTIC_API_TOKEN: ${{ secrets.TIMETASTIC_API_TOKEN }}
+          MODEL: ${{ inputs.model }}
+          ALLOWED_TOOLS: ${{ inputs.allowed-tools }}
+          DISALLOWED_TOOLS: ${{ inputs.disallowed-tools }}
+          MAX_TURNS: ${{ inputs.max-turns }}
+        run: |
+          claude -p --model "${MODEL:-claude-sonnet-5}" \
+            --mcp-config "$RUNNER_TEMP/mcp.json" \
+            --strict-mcp-config \
+            --allowedTools "$ALLOWED_TOOLS" \
+            --disallowedTools "$DISALLOWED_TOOLS" \
+            --max-turns "$MAX_TURNS" \
+            --verbose \
+            --output-format stream-json \
+            < "$RUNNER_TEMP/prompt.md" | tee run-log.jsonl | tail -40
+
+      - name: Upload run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-log-${{ github.run_id }}
+          path: run-log.jsonl
+          retention-days: 14

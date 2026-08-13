@@ -1,0 +1,31 @@
+name: "Routine: resolution-tracking"
+
+on:
+  # Scheduled triggers are intentionally disabled in this public template.
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model override (e.g. claude-sonnet-5). Empty = default."
+        required: false
+        default: ""
+      test_instructions:
+        description: "Extra instructions appended to the prompt for this run only."
+        required: false
+        default: ""
+
+concurrency:
+  group: routine-resolution-tracking
+  cancel-in-progress: false
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-routine.yml
+    secrets: inherit
+    with:
+      slug: resolution-tracking
+      allowed-tools: "mcp__support,mcp__support-fallback"
+      disallowed-tools: "Bash,Write,Edit"
+      max-turns: "120"
+      timeout-minutes: 45
+      model: ${{ inputs.model }}
+      test-instructions: ${{ inputs.test_instructions }}

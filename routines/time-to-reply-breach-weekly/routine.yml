@@ -1,0 +1,8 @@
+name: "📊 Time to respond breach — weekly report"
+slug: time-to-reply-breach-weekly
+description: Tallies "Time to respond breach" alerts posted in the Replies Tracker group over the past 7 days and DMs support lead a weekly count.
+schedule: "0 9 * * 1" # example: Mondays at 09:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line WhatsApp MCP (reads Replies Tracker, sends the tally to support lead)

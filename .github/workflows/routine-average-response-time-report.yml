@@ -1,0 +1,31 @@
+name: "Routine: average-response-time-report"
+
+on:
+  # Scheduled triggers are intentionally disabled in this public template.
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model override (e.g. claude-sonnet-5). Empty = default."
+        required: false
+        default: ""
+      test_instructions:
+        description: "Extra instructions appended to the prompt for this run only."
+        required: false
+        default: ""
+
+concurrency:
+  group: routine-average-response-time-report
+  cancel-in-progress: false
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-routine.yml
+    secrets: inherit
+    with:
+      slug: average-response-time-report
+      allowed-tools: "mcp__support,mcp__support-fallback"
+      disallowed-tools: "Bash,Write,Edit"
+      max-turns: "150"
+      timeout-minutes: 45
+      model: ${{ inputs.model }}
+      test-instructions: ${{ inputs.test_instructions }}

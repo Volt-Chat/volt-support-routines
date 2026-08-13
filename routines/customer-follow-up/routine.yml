@@ -1,0 +1,9 @@
+name: "Customer follow-up"
+slug: customer-follow-up
+description: Follows up on customer conversations awaiting a customer reply, with a maximum of two attempts per unanswered cycle.
+schedule: "0 10 * * 1-5" # example: weekdays at 10:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line MCP
+  - Support fallback MCP (error escalation)

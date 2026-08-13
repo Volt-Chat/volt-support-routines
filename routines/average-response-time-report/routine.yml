@@ -1,0 +1,8 @@
+name: "⏱️ Average response time report"
+slug: average-response-time-report
+description: Records the previous day's average time to respond using the same conversation criteria as the Time to Reply Breach routine.
+schedule: "0 9 * * *" # example: daily at 09:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line WhatsApp MCP (reads customer chats, sends the daily record to support lead)

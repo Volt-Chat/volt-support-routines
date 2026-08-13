@@ -1,0 +1,10 @@
+name: "📋 Daily absence report"
+slug: daily-absence-report
+description: Pulls today's and the next 7 days' absences from Timetastic and posts a formatted report to the Absence Tracker WhatsApp group.
+schedule: "0 9 * * 1-5" # example: weekdays at 09:00 UTC
+timezone: Etc/UTC
+prompt: PROMPT.md
+requires:
+  - Support line WhatsApp MCP — send-message, set-chat-read-state
+  - Timetastic API (TIMETASTIC_API_TOKEN secret)
+  - Bash (curl, date, python3/jq) — unlike other routines, this one needs external HTTP + JSON handling

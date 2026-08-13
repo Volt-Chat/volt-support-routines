@@ -1,0 +1,33 @@
+name: "Routine: customer-follow-up"
+
+on:
+  # Scheduled triggers are intentionally disabled in this public template.
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model override (e.g. claude-sonnet-5). Empty = default."
+        required: false
+        default: ""
+      test_instructions:
+        description: "Extra instructions appended to the prompt for this run only."
+        required: false
+        default: ""
+
+concurrency:
+  group: routine-customer-follow-up
+  cancel-in-progress: false
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-routine.yml
+    secrets: inherit
+    with:
+      slug: customer-follow-up
+      allowed-tools: "mcp__support,mcp__support-fallback"
+      disallowed-tools: "Bash,Write,Edit"
+      # Scans a 2–14 day activity window (wider than resolution-tracking's ~48h cutoff) and
+      # then paces up to 20 sends at ~1/min, so it needs more headroom than the other routines.
+      max-turns: "220"
+      timeout-minutes: 75
+      model: ${{ inputs.model }}
+      test-instructions: ${{ inputs.test_instructions }}

@@ -1,0 +1,32 @@
+name: "Routine: daily-absence-report"
+
+on:
+  # Scheduled triggers are intentionally disabled in this public template.
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model override (e.g. claude-sonnet-5). Empty = default."
+        required: false
+        default: ""
+      test_instructions:
+        description: "Extra instructions appended to the prompt for this run only."
+        required: false
+        default: ""
+
+concurrency:
+  group: routine-daily-absence-report
+  cancel-in-progress: false
+
+jobs:
+  run:
+    uses: ./.github/workflows/_run-routine.yml
+    secrets: inherit
+    with:
+      slug: daily-absence-report
+      # Bash is granted (curl/date/python3/jq for the Timetastic API); git/gh/rm/sudo denied as defense-in-depth.
+      allowed-tools: "mcp__support,mcp__support-fallback,Bash"
+      disallowed-tools: "Write,Edit,Bash(git:*),Bash(gh:*),Bash(rm:*),Bash(sudo:*)"
+      max-turns: "30"
+      timeout-minutes: 15
+      model: ${{ inputs.model }}
+      test-instructions: ${{ inputs.test_instructions }}
